@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Calculator</title>
+    <link rel="stylesheet" href="calculator.css">
+</head>
+<body>
+    <!-- Main calculator container -->
+    <div class="calculator">
+        <!-- Display screen for showing input and results -->
+        <div class="display" id="display">0</div>
+        
+        <!-- Button grid container -->
+        <div class="buttons">
+            <!-- Clear button -->
+            <button class="btn clear" onclick="clearDisplay()">C</button>
+            
+            <!-- Parentheses buttons (for future expansion) -->
+            <button class="btn operator" onclick="appendToDisplay('(')">(</button>
+            <button class="btn operator" onclick="appendToDisplay(')')">)</button>
+            
+            <!-- Division operator -->
+            <button class="btn operator" onclick="appendToDisplay('/')">/</button>
+            
+            <!-- Number buttons row 1 -->
+            <button class="btn" onclick="appendToDisplay('7')">7</button>
+            <button class="btn" onclick="appendToDisplay('8')">8</button>
+            <button class="btn" onclick="appendToDisplay('9')">9</button>
+            
+            <!-- Multiplication operator -->
+            <button class="btn operator" onclick="appendToDisplay('*')">×</button>
+            
+            <!-- Number buttons row 2 -->
+            <button class="btn" onclick="appendToDisplay('4')">4</button>
+            <button class="btn" onclick="appendToDisplay('5')">5</button>
+            <button class="btn" onclick="appendToDisplay('6')">6</button>
+            
+            <!-- Subtraction operator -->
+            <button class="btn operator" onclick="appendToDisplay('-')">-</button>
+            
+            <!-- Number buttons row 3 -->
+            <button class="btn" onclick="appendToDisplay('1')">1</button>
+            <button class="btn" onclick="appendToDisplay('2')">2</button>
+            <button class="btn" onclick="appendToDisplay('3')">3</button>
+            
+            <!-- Addition operator -->
+            <button class="btn operator" onclick="appendToDisplay('+')">+</button>
+            
+            <!-- Zero and decimal -->
+            <button class="btn" onclick="appendToDisplay('0')">0</button>
+            <button class="btn" onclick="appendToDisplay('.')">.</button>
+            
+            <!-- Backspace button -->
+            <button class="btn clear" onclick="backspace()">⌫</button>
+            
+            <!-- Equals button -->
+            <button class="btn equals" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        // Get the display element
+        const display = document.getElementById('display');
+        
+        // Flag to track if we should clear display on next input
+        let shouldClearDisplay = false;
+
+        /**
+         * Appends a character to the display
+         * @param {string} value - The character to append
+         */
+        function appendToDisplay(value) {
+            // If we just calculated a result, clear the display first
+            if (shouldClearDisplay && !isOperator(value)) {
+                display.textContent = '';
+                shouldClearDisplay = false;
+            }
+            
+            // Don't allow multiple decimal points in the same number
+            if (value === '.' && display.textContent.includes('.') && !hasOperator(display.textContent)) {
+                return;
+            }
+            
+            // Don't allow operators at the beginning (except minus for negative numbers)
+            if (isOperator(value) && display.textContent === '0' && value !== '-') {
+                return;
+            }
+            
+            // Replace the initial 0 with the new value (unless it's an operator)
+            if (display.textContent === '0' && !isOperator(value)) {
+                display.textContent = value;
+            } else {
+                display.textContent += value;
+            }
+        }
+
+        /**
+         * Clears the display and resets to 0
+         */
+        function clearDisplay() {
+            display.textContent = '0';
+            shouldClearDisplay = false;
+        }
+
+        /**
+         * Removes the last character from the display
+         */
+        function backspace() {
+            if (display.textContent.length === 1) {
+                display.textContent = '0';
+            } else {
+                display.textContent = display.textContent.slice(0, -1);
+            }
+            shouldClearDisplay = false;
+        }
+
+        /**
+         * Calculates the result of the expression in the display
+         */
+        function calculate() {
+            try {
+                const expression = display.textContent;
+                
+                // Basic validation
+                if (expression === '0' || expression === '') {
+                    return;
+                }
+                
+                // Check for division by zero
+                if (expression.includes('/0') && !expression.includes('/0.')) {
+                    display.textContent = 'Error';
+                    shouldClearDisplay = true;
+                    return;
+                }
+                
+                // Evaluate the expression
+                const result = eval(expression);
+                
+                // Check if result is valid
+                if (isFinite(result)) {
+                    // Format the result to avoid too many decimal places
+                    display.textContent = formatResult(result);
+                } else {
+                    display.textContent = 'Error';
+                }
+                
+                shouldClearDisplay = true;
+                
+            } catch (error) {
+                display.textContent = 'Error';
+                shouldClearDisplay = true;
+            }
+        }
+
+        /**
+         * Formats the result to avoid excessive decimal places
+         * @param {number} result - The calculation result
+         * @returns {string} - Formatted result
+         */
+        function formatResult(result) {
+            // If it's a whole number, return it as is
+            if (Number.isInteger(result)) {
+                return result.toString();
+            }
+            
+            // Limit decimal places to 8
+            return parseFloat(result.toFixed(8)).toString();
+        }
+
+        /**
+         * Checks if a character is an operator
+         * @param {string} char - The character to check
+         * @returns {boolean} - True if it's an operator
+         */
+        function isOperator(char) {
+            return ['+', '-', '*', '/', '(', ')'].includes(char);
+        }
+
+        /**
+         * Checks if the display content has any operators
+         * @param {string} content - The display content
+         * @returns {boolean} - True if it contains operators
+         */
+        function hasOperator(content) {
+            return /[+\-*/()]/.test(content);
+        }
+
+        // Add keyboard support
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            // Number keys and decimal
+            if (/[0-9.]/.test(key)) {
+                appendToDisplay(key);
+            }
+            // Operator keys
+            else if (['+', '-', '*', '/', '(', ')'].includes(key)) {
+                appendToDisplay(key);
+            }
+            // Enter key for equals
+            else if (key === 'Enter' || key === '=') {
+                calculate();
+            }
+            // Backspace key
+            else if (key === 'Backspace') {
+                backspace();
+            }
+            // Escape key for clear
+            else if (key === 'Escape') {
+                clearDisplay();
+            }
+        });
+    </script>
+</body>
+</html> 
